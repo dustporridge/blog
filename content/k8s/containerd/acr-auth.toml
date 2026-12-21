@@ -1,0 +1,9 @@
+# ACR 私有仓库认证（模板）
+# 渲染后放到 /etc/containerd/conf.d/acr-auth.toml，由 config.toml 的 imports 加载
+# 渲染命令见 public/MANUAL.md「containerd」一节
+# 渲染结果含明文密码：权限 600，不要提交到 git
+version = 3
+
+[plugins.'io.containerd.cri.v1.images'.registry.configs.'${ACR_REGISTRY}'.auth]
+  username = '${ACR_USERNAME}'
+  password = '${ACR_PASSWORD}'

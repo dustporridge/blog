@@ -1,0 +1,101 @@
+# 集群公网入口：EnvoyProxy + GatewayClass + Gateway（替代 ingress-nginx）
+#
+# 流量：公网 → node2:31080 (NodePort) → Envoy 代理 Pod (node2) → HTTPRoute 匹配 → 业务 Service
+#
+# 前置：envoy-gateway-crds.yaml、envoy-gateway.yaml 已部署，控制器 Running
+#
+# 部署 / 升级（先 source public.env）:
+#   envsubst '${ACR_PREFIX} ${ENVOY_PROXY_VERSION}' < manifests/gateway.yaml | kubectl apply -f -
+#
+# 卸载（Envoy 代理的 Deployment / Service 由控制器自动回收）:
+#   envsubst '${ACR_PREFIX} ${ENVOY_PROXY_VERSION}' < manifests/gateway.yaml | kubectl delete -f -
+#
+# 分工:
+#   - 本文件是集群级基础设施，整个集群一个 Gateway（只监听 443）
+#   - 各业务在自己的 namespace 里写 HTTPRoute，parentRefs 指向 envoy-gateway-system/public
+#
+# 说明:
+#   - Gateway 创建后，控制器会在 envoy-gateway-system 里生成 envoy-envoy-gateway-system-public-xxx
+#     的 Deployment 和 Service，名字带 hash，不要手动改它们，改这里的 EnvoyProxy
+#   - 代理固定在 node2 (nodeSelector)，且只在这台机器上开放 443
+#   - hostNetwork 下 Pod IP == node2 IP，Envoy 重启不影响 443 可达性（无 Pod IP 依赖）
+#   - 证书 Secret: <domain>-tls (Let's Encrypt)，续签后重建同名 Secret，Envoy 自动热加载
+
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: public-proxy
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        container:
+          image: ${ACR_PREFIX}/envoy:${ENVOY_PROXY_VERSION}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+        # hostNetwork: Envoy 直接占用 node2 的网络栈，监听 10443 (= 443 + 10000)
+        # 配合 node2 上的 iptables REDIRECT 443 -> 10443，公网只暴露标准 443
+        # 好处: Envoy Pod 重建 / IP 变化都不影响 443 可达性
+        pod:
+          nodeSelector:
+            kubernetes.io/hostname: node2
+        # StrategicMerge patch 到生成的 Deployment:
+        # hostNetwork + dnsPolicy 让 Envoy 能解析集群内 Service DNS (upstream)
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              template:
+                spec:
+                  hostNetwork: true
+                  dnsPolicy: ClusterFirstWithHostNet
+      # ClusterIP: 不再暴露 NodePort (31080 / 31443 全部消失)
+      # 公网入口完全由 node2 的 iptables 443 -> 10443 承担
+      envoyService:
+        type: ClusterIP
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: public-proxy
+    namespace: envoy-gateway-system
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy
+  listeners:
+  # HTTPS: 唯一对外端口 (443)
+  # 证书来源: Let's Encrypt 签发 -> kubectl create secret tls <domain>-tls
+  # 续签后重建同名 Secret，Envoy 会自动热加载，无需重启 Pod
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: <domain>-tls
+    allowedRoutes:
+      namespaces:
+        from: All
