@@ -9,6 +9,7 @@ description: 本地整理 Markdown 文件夹，上传即自动生成多级目录
 
 ## 快速导航
 
+- [Codial 开发记录](./codial/index) — 静态分析、ACP Agent、Spec 追踪与桌面端验收
 - [K8s 集群部署手册](./k8s/index) — 三节点 kubeadm + Tailscale + 阿里云 ACR 实战
 - [随笔与开站记录](./随笔/hello-world) — 站点说明与日常记录
 - [关于我](./about/index) — 个人简介与联系方式
