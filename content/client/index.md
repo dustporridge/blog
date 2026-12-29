@@ -13,6 +13,6 @@ tags:
 
 ## UI 设计方向
 
-- [前端 UI 设计方向：视觉效果与使用感受](/blog/client/ui-design-direction)——不生搬硬套规范，先定两个方向、八个“感”，再让每条规范找到它服务的目标。
+- [前端 UI 设计方向：视觉效果与使用感受](https://dustporridge.github.io/blog/client/ui-design-direction)——不生搬硬套规范，先定两个方向、八个“感”，再让每条规范找到它服务的目标。
 
 后续遇到浮层、间距密度、颜色令牌、动效、空状态这些具体问题，我会一篇一篇补进来，每篇只讲清一个细节。
