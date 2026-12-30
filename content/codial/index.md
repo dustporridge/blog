@@ -1,7 +1,7 @@
 ---
 title: Codial 开发记录
-description: Codial 整体设计与六个子模块的开发记录：Agent、Spec、Found、Classifier、UI Design 与 Desktop。
-date: 2026-12-27 20:50:00
+description: Codial 的三篇核心记录：实现了什么、Classifier 如何分类、Spec 如何把需求变更落到真实节点、任务和测试上。
+date: 2026-12-30 15:45:00
 tags:
   - Codial
   - 开发工具
@@ -9,19 +9,10 @@ tags:
 
 # Codial 开发记录
 
-Codial 是我做的一个本机多工程代码理解工具：先用静态分析把工程看懂，再让大厂 Agent 在看懂的基础上改代码。
+Codial 是我做的一个本机多工程代码理解与变更工作台：先用静态分析把工程看懂，再让现成 Agent 在看懂的基础上改代码，最后用 Spec 记录一次变更改了哪里、怎样验证。
 
-这里按两层整理：**整体文档直接放在 Codial 目录下，子模块文档分别放进对应子目录。**
+这里只保留三篇核心文章，按下面顺序读就够了：
 
-## Codial 整体
-
-- [我为什么做 Codial：先看懂工程，再让 Agent 改代码](codial-why-static-first.md)——不连 Agent 也能扫描分析，Agent 只做复核与规划。
-
-## 子模块
-
-- [Agent](agent/index.md)——ACP 接入、托管安装、权限、模型配置与会话交接。
-- [Spec](spec/index.md)——需求、验收、任务与代码节点的追踪和状态流转。
-- [Found](found/index.md)——工作区与工程登记、数据目录和备份恢复。
-- [Classifier](classifier/index.md)——源码事实、职责分类、功能链路与跨工程契约。
-- [UI Design](ui-design/index.md)——真实组件预览、批注、修改快照与原型设计稿。
-- [Desktop](desktop/index.md)——GPUI 桌面端布局、画布交互、打包与验收。
+1. [Codial 实现了什么：看清多工程代码，再把改动做成可验收任务](https://dustporridge.github.io/blog/codial/codial-overview)——多工程工作区、代码画布、ACP Agent、MCP 工程工具、UI 设计模式和当前边界。
+2. [Codial Classifier 如何分类：从源码事实到功能链、模块与业务域](https://dustporridge.github.io/blog/codial/codial-classifier)——语言驱动、横向 5+1 分类、规则仲裁、L0–L5 纵向组织、Agent 复核与增量缓存。
+3. [Codial Spec 如何落地：需求、任务、测试与节点状态的闭环](https://dustporridge.github.io/blog/codial/codial-spec)——真实节点关联、FR/AC/T/V/N 追踪、四阶段生命周期、Agent 协作和常驻状态文档。
